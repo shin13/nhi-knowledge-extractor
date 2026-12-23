@@ -142,7 +142,7 @@ Read in order before non-trivial changes:
 2. [`docs/spec.md`](docs/spec.md) — full design (pipeline stages, types, chunker algorithm, schema)
 3. [`docs/emit-depth-plan.md`](docs/emit-depth-plan.md) — ADR for `EMIT_DEPTH` + RAG metadata + anchor preamble
 4. [`docs/roadmap.md`](docs/roadmap.md) — future plans (P0–P6)
-5. [`docs/next-fixes.md`](docs/next-fixes.md) — Tasks A–H landed; Task G (附表 forms) is the open item
+5. [`docs/next-fixes.md`](docs/next-fixes.md) — open items: Task G (附表 forms), Task I (Word auto-numbering dropped)
 
 ### Lessons learned
 
@@ -159,6 +159,7 @@ Read in order before non-trivial changes:
 - **A green `pytest` is not evidence that fetch works** — `test_fetch.py` mocks the session, and every offline test passed straight through the 2026-08-27 block. Cite `uv run pytest -m live` (the opt-in live test) or a real `sync`.
 - **Tilde cross-references look like headings.** `4.1~3項規定` would parse as a `(4,1)` heading. `parse.TILDE_REFERENCE_RE` rejects them. Also: `HEADING_PREFIX_RE` requires `.` / whitespace / EOL after the numeric prefix, so `"2.18歲以上..."` stays as body.
 - **通則 uses Chinese-numeral headings (一、二、三)** — doesn't match Arabic-only regex. `chunk_document` detects root-only shape and emits as a single `sec0` item.
+- **`paragraph.text` omits Word auto-numbers.** 465 paragraphs in release 2026-12-22 reach the CSV without their list number. Open as Task I in `docs/next-fixes.md`; do not read a missing number as an NHI edit.
 
 **Chunker**
 - **The token budget is a contract.** `chunk_document` raises `ValueError` if any item exceeds `HARD_BUDGET`. Never catch and ignore.
@@ -174,3 +175,4 @@ Read in order before non-trivial changes:
 - **附表 forms are out of scope** — recorded in `Manifest.skipped_documents` with reason `"appendix_form"`. Future plan in `docs/next-fixes.md` Task G.
 - **`package._prepend_changelog` replaces same-date entries** instead of stacking duplicates.
 - **NHI republishes unchanged content under a new release date.** The 2026-07-24 and 2026-07-27 releases are identical except for the `source_file` and `update_date` columns, and the item-level diff correctly reports `+0 / ~0 / -0`. A zero diff is not evidence of a broken pipeline — confirm by comparing CSVs directly. Downstream RAG should not re-embed on a date-only change.
+- **The reverse also happens: NHI edits a chapter without changing its revision date.** Release 2026-12-22 added a missing 「不得」 to 4.2.8 (fitusiran), reversing the rule, while the filename still said `115.10.22更新`. Detect changes from content (the item-level diff), never from the filename date.
