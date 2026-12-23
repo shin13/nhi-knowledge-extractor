@@ -1,6 +1,6 @@
 # Follow-up fixes plan
 
-> Originally planned 2026-05-22 as a sequenced fix-up after the first production run. Tasks A–H all landed (see commits below). Task G (附表 forms → structured CSV) is the only open item.
+> Originally planned 2026-05-22 as a sequenced fix-up after the first production run. Tasks A–H all landed (see commits below). Two items are open: Task G (附表 forms → structured CSV) and Task I (Word auto-numbering dropped).
 
 ## Live website survey (2026-05-22)
 
@@ -39,6 +39,30 @@ Source page (<https://www.nhi.gov.tw/ch/cp-7593-ad2a9-3397-1.html>) publishes **
 Tasks I–M (EMIT_DEPTH + RAG metadata + anchor preamble) were planned and landed separately — see [`docs/emit-depth-plan.md`](emit-depth-plan.md).
 
 </details>
+
+---
+
+## Task I (open) — Word auto-numbering is dropped from DOCX text
+
+**Status:** found 2026-12-23, not started.
+
+**Problem.** `parse.py` reads `paragraph.text`, which excludes numbers that Word generates from
+`<w:numPr>`. The text survives; its number does not. In `sec4-4.2.8` (release 2026-12-22) rules
+that Word shows as a numbered list have no numbers in the CSV. Typed numbers such as `1.` or `(1)` are unaffected.
+
+**Scale.** 465 non-empty paragraphs (table cells included) across 10 of the 11 DOCX chapters of release
+2026-12-22: 第九節 127, 第八節 110, 第二節 72, 第四節 50, 第三節 41, the rest 22 or fewer, 第十節 0.
+The four ODT chapters and 通則 were not measured.
+
+**Why it matters.** Cross-references such as 「符合以下(1)、(2)條件」 lose their targets, nesting is
+flattened, and `split_leaf`'s numbered-list split cannot see these items.
+
+**Before coding.** Resolve `numId`/`ilvl` through `numbering.xml` (`numFmt`, `lvlText`, `start`,
+overrides, style-inherited numbering). Check that a restored number cannot be mistaken for a heading
+(`HEADING_PREFIX_RE`), and re-check the token budget. Start with a failing test on 4.2.8.
+
+**Downstream cost.** Many rows change at once, so the release diff will be large and the RAG
+system needs a re-import. Announce it as a pipeline change, not an NHI change.
 
 ---
 
